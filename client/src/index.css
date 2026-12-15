@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-cream: #FDF8F5;
+  --bg-cream-soft: #FAF1EC;
+  --bg-blush: #FCECE9;
+  --bg-blush-deep: #F9DFDC;
+  --bg-card: #FFFFFF;
+  --border-blush: #F3D5D0;
+  --pink-baby: #F4A5B8;
+  --pink-rose: #E87A96;
+  --pink-deep: #D45B7A;
+  --pink-wash: #FDE4EA;
+  --ink-primary: #3B242B;
+  --ink-muted: #7A5B64;
+  --ink-subtle: #A78992;
+}
+
+.dark {
+  --bg-cream: #1A1115;
+  --bg-cream-soft: #22161B;
+  --bg-blush: #2D1D23;
+  --bg-blush-deep: #3A252D;
+  --bg-card: #26181E;
+  --border-blush: #462D36;
+  --pink-baby: #F5A3B8;
+  --pink-rose: #EC809C;
+  --pink-deep: #F8B6C7;
+  --pink-wash: #3C242E;
+  --ink-primary: #FBF4F2;
+  --ink-muted: #D2B8C0;
+  --ink-subtle: #9E8089;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-cream);
+  color: var(--ink-primary);
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: 'DM Serif Display', Georgia, serif;
+}
+
+/* Custom soft scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-cream-soft);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-blush);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--pink-baby);
+}

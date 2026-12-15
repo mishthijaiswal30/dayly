@@ -1,0 +1,16 @@
+{
+  "name": "Dayly — Daily Routine, Health & Goals",
+  "short_name": "Dayly",
+  "description": "One cozy, private place for your daily routine, fitness, habits, and long-term goals.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FDF8F5",
+  "theme_color": "#F4A5B8",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
