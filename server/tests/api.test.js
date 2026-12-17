@@ -213,4 +213,185 @@ describe('Dayly Phases 3-5 API Integration', () => {
       .set('Authorization', `Bearer ${tokenB}`);
     expect(forbiddenDelete.status).toBe(404);
   });
+
+  it('Phase 6: logs Indian preset meals, water, repeat yesterday, and generates diet-plan grocery list', async () => {
+    const reg = await registerUser('nutri@dayly.app', 'Nutri');
+    const token = reg.body.token;
+
+    const foodsRes = await request(app)
+      .get('/api/v1/foods?indian_only=true')
+      .set('Authorization', `Bearer ${token}`);
+    expect(foodsRes.status).toBe(200);
+    expect(foodsRes.body.foods.length).toBeGreaterThanOrEqual(6);
+    const roti = foodsRes.body.foods.find((f) => f.name.includes('Roti'));
+
+    const mealRes = await request(app)
+      .post('/api/v1/meals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        date: '2026-12-14',
+        meal_type: 'lunch',
+        food_id: roti.id,
+        quantity: 2,
+      });
+    expect(mealRes.status).toBe(201);
+    expect(mealRes.body.meal.calories).toBe(210);
+
+    const repeatRes = await request(app)
+      .post('/api/v1/meals/repeat-yesterday')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ date: '2026-12-15' });
+    expect(repeatRes.status).toBe(201);
+    expect(repeatRes.body.added_count).toBe(1);
+
+    const summaryRes = await request(app)
+      .get('/api/v1/meals/summary?date=2026-12-15')
+      .set('Authorization', `Bearer ${token}`);
+    expect(summaryRes.status).toBe(200);
+    expect(summaryRes.body.consumed.calories).toBe(210);
+
+    const waterRes = await request(app)
+      .post('/api/v1/water')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ date: '2026-12-15', amount_ml: 250 });
+    expect(waterRes.status).toBe(201);
+    expect(waterRes.body.total_ml).toBe(250);
+
+    const planRes = await request(app)
+      .post('/api/v1/diet-plans')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        week_start: '2026-12-14',
+        items: [
+          { day: 0, meal_type: 'lunch', food_id: roti.id, quantity: 2 },
+          { day: 1, meal_type: 'dinner', food_id: roti.id, quantity: 3 },
+        ],
+      });
+    expect(planRes.status).toBe(201);
+
+    const groceryRes = await request(app)
+      .get(`/api/v1/diet-plans/${planRes.body.diet_plan.id}/grocery-list`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(groceryRes.status).toBe(200);
+    expect(groceryRes.body.grocery_list[0].total_servings).toBe(5);
+  });
+
+  it('Phase 7: computes weight moving average, logs health metrics, and isolates private photos', async () => {
+    const userA = await registerUser('weighta@dayly.app', 'Weight A');
+    const userB = await registerUser('weightb@dayly.app', 'Weight B');
+    const tokenA = userA.body.token;
+    const tokenB = userB.body.token;
+
+    await request(app)
+      .post('/api/v1/weight')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ date: '2026-12-10', weight_kg: 66 });
+    await request(app)
+      .post('/api/v1/weight')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ date: '2026-12-15', weight_kg: 64.5 });
+
+    const weightRes = await request(app)
+      .get('/api/v1/weight')
+      .set('Authorization', `Bearer ${tokenA}`);
+    expect(weightRes.status).toBe(200);
+    expect(weightRes.body.latest_weight_kg).toBe(64.5);
+    expect(weightRes.body.chart_series[1].moving_avg_7d).toBe(65.25);
+
+    const healthRes = await request(app)
+      .post('/api/v1/health-logs')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ date: '2026-12-15', sleep_hours: 8, mood: 5, energy: 4, steps: 9200 });
+    expect(healthRes.status).toBe(201);
+    expect(healthRes.body.health_log.steps).toBe(9200);
+
+    // 1x1 transparent PNG
+    const tinyPng =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const photoRes = await request(app)
+      .post('/api/v1/progress-photos')
+      .set('Authorization', `Bearer ${tokenA}`)
+      .send({ date: '2026-12-15', caption: 'Week 1', data_url: tinyPng });
+    expect(photoRes.status).toBe(201);
+
+    const photoUrl = photoRes.body.photo.image_url;
+    const ownerFetch = await request(app).get(photoUrl).set('Authorization', `Bearer ${tokenA}`);
+    expect(ownerFetch.status).toBe(200);
+
+    const unauthFetch = await request(app).get(photoUrl);
+    expect(unauthFetch.status).toBe(401);
+
+    const crossUserFetch = await request(app).get(photoUrl).set('Authorization', `Bearer ${tokenB}`);
+    expect(crossUserFetch.status).toBe(404);
+  });
+
+  it('Phases 8-9: auto-updates hierarchical goal progress from linked tasks and exports PDF/CSV/JSON reports', async () => {
+    const reg = await registerUser('goals@dayly.app', 'Goals User');
+    const token = reg.body.token;
+
+    const yearly = await request(app)
+      .post('/api/v1/goals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        title: 'Get Internship Offer',
+        category: 'career',
+        horizon: 'year',
+        end_date: '2027-12-01',
+      });
+    expect(yearly.status).toBe(201);
+
+    const weekly = await request(app)
+      .post('/api/v1/goals')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        title: 'Send 2 applications',
+        category: 'career',
+        horizon: 'week',
+        parent_goal_id: yearly.body.goal.id,
+        end_date: '2026-12-21',
+        start_value: 0,
+        target_value: 2,
+        unit: 'tasks',
+      });
+    expect(weekly.status).toBe(201);
+
+    const task1 = await request(app)
+      .post('/api/v1/tasks')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Apply to Company A', date: '2026-12-15', goal_id: weekly.body.goal.id });
+    await request(app)
+      .post('/api/v1/tasks')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Apply to Company B', date: '2026-12-15', goal_id: weekly.body.goal.id });
+
+    await request(app)
+      .patch(`/api/v1/tasks/${task1.body.task.id}/complete`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ completed: true });
+
+    const treeRes = await request(app)
+      .get('/api/v1/goals/tree')
+      .set('Authorization', `Bearer ${token}`);
+    expect(treeRes.status).toBe(200);
+    expect(treeRes.body.tree[0].children[0].progress_pct).toBe(50);
+    expect(treeRes.body.tree[0].progress_pct).toBe(50);
+
+    const dashRes = await request(app)
+      .get('/api/v1/dashboard/today?date=2026-12-15')
+      .set('Authorization', `Bearer ${token}`);
+    expect(dashRes.status).toBe(200);
+    expect(dashRes.body.active_goals.length).toBeGreaterThan(0);
+
+    const csvRes = await request(app)
+      .get('/api/v1/reports/export?format=csv&period=weekly&date=2026-12-15')
+      .set('Authorization', `Bearer ${token}`);
+    expect(csvRes.status).toBe(200);
+    expect(csvRes.headers['content-type']).toContain('text/csv');
+
+    const pdfRes = await request(app)
+      .get('/api/v1/reports/export?format=pdf&period=weekly&date=2026-12-15')
+      .set('Authorization', `Bearer ${token}`);
+    expect(pdfRes.status).toBe(200);
+    expect(pdfRes.headers['content-type']).toContain('application/pdf');
+  });
 });

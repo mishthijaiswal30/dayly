@@ -272,3 +272,89 @@ export function computeUserTargets(user) {
     disclaimer: WELLNESS_DISCLAIMER,
   };
 }
+
+function parseIsoDayMs(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+}
+
+export function computeWeightMovingAverage(logs = []) {
+  const sorted = [...logs]
+    .filter((l) => l && l.date && Number.isFinite(Number(l.weight_kg)))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const DAY_MS = 86400000;
+  return sorted.map((entry, idx) => {
+    const entryMs = parseIsoDayMs(entry.date);
+    const windowLogs = sorted.filter((other, j) => {
+      if (j > idx) return false;
+      const diffDays = (entryMs - parseIsoDayMs(other.date)) / DAY_MS;
+      return diffDays >= 0 && diffDays <= 6;
+    });
+    const avg =
+      windowLogs.reduce((sum, item) => sum + Number(item.weight_kg), 0) /
+      Math.max(1, windowLogs.length);
+    return {
+      ...entry,
+      weight_kg: Number(Number(entry.weight_kg).toFixed(2)),
+      moving_avg_7d: Number(avg.toFixed(2)),
+    };
+  });
+}
+
+export function projectWeightGoalDate(logsWithAvg = [], targetWeightKg) {
+  if (!Array.isArray(logsWithAvg) || logsWithAvg.length < 2 || !Number.isFinite(Number(targetWeightKg))) {
+    return {
+      projected_goal_date: null,
+      weekly_trend_kg: 0,
+      safe_rate_warning: false,
+      status: 'insufficient_data',
+    };
+  }
+
+  const latest = logsWithAvg[logsWithAvg.length - 1];
+  const latestMs = parseIsoDayMs(latest.date);
+  const target = Number(targetWeightKg);
+
+  // Use baseline point at least 3 days ago (up to 28 days) or earliest log
+  const baseline =
+    logsWithAvg.find((l) => {
+      const diff = (latestMs - parseIsoDayMs(l.date)) / 86400000;
+      return diff >= 7 && diff <= 28;
+    }) || logsWithAvg[0];
+
+  const daysSpan = Math.max(1, (latestMs - parseIsoDayMs(baseline.date)) / 86400000);
+  const deltaKg = latest.moving_avg_7d - baseline.moving_avg_7d;
+  const dailyRate = deltaKg / daysSpan;
+  const weeklyTrendKg = Number((dailyRate * 7).toFixed(2));
+  const remainingKg = target - latest.moving_avg_7d;
+
+  if (Math.abs(remainingKg) < 0.2) {
+    return {
+      projected_goal_date: latest.date,
+      weekly_trend_kg: weeklyTrendKg,
+      safe_rate_warning: false,
+      status: 'goal_reached',
+    };
+  }
+
+  // Moving in opposite direction or flat
+  if (Math.abs(dailyRate) < 0.005 || Math.sign(remainingKg) !== Math.sign(dailyRate)) {
+    return {
+      projected_goal_date: null,
+      weekly_trend_kg: weeklyTrendKg,
+      safe_rate_warning: weeklyTrendKg < -1,
+      status: 'trend_not_converging',
+    };
+  }
+
+  const daysNeeded = Math.min(730, Math.ceil(Math.abs(remainingKg / dailyRate)));
+  const projectedDate = new Date(latestMs + daysNeeded * 86400000).toISOString().slice(0, 10);
+
+  return {
+    projected_goal_date: projectedDate,
+    weekly_trend_kg: weeklyTrendKg,
+    safe_rate_warning: weeklyTrendKg < -1,
+    status: 'projected',
+  };
+}

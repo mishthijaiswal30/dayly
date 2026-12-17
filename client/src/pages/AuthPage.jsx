@@ -53,7 +53,7 @@ export function AuthPage() {
         <div className="space-y-6 text-center lg:text-left">
           <div className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card)]/90 px-4 py-1.5 text-xs font-semibold text-[var(--pink-deep)] border border-[var(--border-blush)] shadow-sm">
             <Sparkles className="h-3.5 w-3.5 text-[var(--pink-rose)]" />
-            <span>Baby Pink · Blush · Cream Wellness Hub</span>
+            <span>Personal Wellness &amp; Goal Hub</span>
           </div>
 
           <h1 className="font-display text-4xl sm:text-5xl text-[var(--ink-primary)] leading-tight">

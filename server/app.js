@@ -10,6 +10,21 @@ import { taskRouter } from './routes/taskRoutes.js';
 import { routineRouter } from './routes/routineRoutes.js';
 import { habitRouter } from './routes/habitRoutes.js';
 import { exerciseRouter, workoutRouter, splitRouter } from './routes/workoutRoutes.js';
+import {
+  foodRouter,
+  mealRouter,
+  waterRouter,
+  dietPlanRouter,
+} from './routes/nutritionRoutes.js';
+import {
+  weightRouter,
+  measurementRouter,
+  photoRouter,
+  healthLogRouter,
+  reminderRouter,
+} from './routes/wellnessRoutes.js';
+import { goalRouter, reviewRouter } from './routes/goalRoutes.js';
+import { reportRouter } from './routes/reportRoutes.js';
 import { dashboardRouter } from './routes/dashboardRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
@@ -23,7 +38,7 @@ export function createApp() {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '5mb' }));
 
   if (process.env.NODE_ENV !== 'test') {
     app.use(morgan('dev'));
@@ -50,6 +65,18 @@ export function createApp() {
   app.use('/api/v1/exercises', exerciseRouter);
   app.use('/api/v1/workouts', workoutRouter);
   app.use('/api/v1/workout-splits', splitRouter);
+  app.use('/api/v1/foods', foodRouter);
+  app.use('/api/v1/meals', mealRouter);
+  app.use('/api/v1/water', waterRouter);
+  app.use('/api/v1/diet-plans', dietPlanRouter);
+  app.use('/api/v1/weight', weightRouter);
+  app.use('/api/v1/measurements', measurementRouter);
+  app.use('/api/v1/progress-photos', photoRouter);
+  app.use('/api/v1/health-logs', healthLogRouter);
+  app.use('/api/v1/reminders', reminderRouter);
+  app.use('/api/v1/goals', goalRouter);
+  app.use('/api/v1/reviews', reviewRouter);
+  app.use('/api/v1/reports', reportRouter);
   app.use('/api/v1/dashboard', dashboardRouter);
 
   app.use(notFoundHandler);

@@ -8,8 +8,13 @@ import { TodayPage } from './pages/TodayPage.jsx';
 import { TasksRoutinePage } from './pages/TasksRoutinePage.jsx';
 import { HabitsPage } from './pages/HabitsPage.jsx';
 import { WorkoutsPage } from './pages/WorkoutsPage.jsx';
+import { NutritionPage } from './pages/NutritionPage.jsx';
+import { DietPlanPage } from './pages/DietPlanPage.jsx';
+import { WeightBodyPage } from './pages/WeightBodyPage.jsx';
+import { HealthPage } from './pages/HealthPage.jsx';
+import { GoalsPage } from './pages/GoalsPage.jsx';
+import { ReportsPage } from './pages/ReportsPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
-import { ComingSoonPage } from './pages/ComingSoonPage.jsx';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -69,69 +74,13 @@ export function App() {
               <Route path="tasks" element={<TasksRoutinePage />} />
               <Route path="habits" element={<HabitsPage />} />
               <Route path="workouts" element={<WorkoutsPage />} />
+              <Route path="nutrition" element={<NutritionPage />} />
+              <Route path="diet-plan" element={<DietPlanPage />} />
+              <Route path="weight" element={<WeightBodyPage />} />
+              <Route path="health" element={<HealthPage />} />
+              <Route path="goals" element={<GoalsPage />} />
+              <Route path="reports" element={<ReportsPage />} />
               <Route path="settings" element={<SettingsPage />} />
-
-              {/* Phases 6-9 Screen Routes */}
-              <Route
-                path="nutrition"
-                element={
-                  <ComingSoonPage
-                    title="Nutrition & Water Tracker"
-                    phase="Phase 6"
-                    description="Meal logging with Indian food presets, macro rings, +250 ml water quick-add, and one-tap repeat yesterday's meal."
-                  />
-                }
-              />
-              <Route
-                path="diet-plan"
-                element={
-                  <ComingSoonPage
-                    title="Weekly Diet Planner & Grocery List"
-                    phase="Phase 6"
-                    description="7-day meal schedule builder with aggregated grocery list generation and one-tap meal logging."
-                  />
-                }
-              />
-              <Route
-                path="weight"
-                element={
-                  <ComingSoonPage
-                    title="Weight & Body Measurements"
-                    phase="Phase 7"
-                    description="Daily weight logs with 7-day moving average trend lines, projected goal dates, measurements, and private progress photos."
-                  />
-                }
-              />
-              <Route
-                path="health"
-                element={
-                  <ComingSoonPage
-                    title="Health Metrics & Sleep"
-                    phase="Phase 7"
-                    description="Track sleep hours and quality, mood/energy (1-5), daily steps, optional vitals, and supplement reminders."
-                  />
-                }
-              />
-              <Route
-                path="goals"
-                element={
-                  <ComingSoonPage
-                    title="Hierarchical Goal Tree"
-                    phase="Phase 8"
-                    description="Connect yearly, 6-month, 3-month, monthly, and weekly goals directly to daily tasks with automatic progress aggregation."
-                  />
-                }
-              />
-              <Route
-                path="reports"
-                element={
-                  <ComingSoonPage
-                    title="Analytics & PDF/CSV Reports"
-                    phase="Phase 9"
-                    description="Weekly, monthly, and yearly visual analytics with clean PDF and CSV exports."
-                  />
-                }
-              />
             </Route>
 
             <Route path="*" element={<Navigate to="/dashboard" replace />} />

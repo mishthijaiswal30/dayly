@@ -39,6 +39,7 @@ const userSchema = new mongoose.Schema(
       default: 'omnivore',
     },
     allergies: [{ type: String, trim: true }],
+    favorite_food_ids: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Food' }],
     protein_target_override: { type: Number, min: 20, max: 400, default: null },
     units: {
       weight: { type: String, enum: ['kg', 'lb'], default: 'kg' },

@@ -11,6 +11,7 @@ const foodSchema = new mongoose.Schema(
     fat_g: { type: Number, default: 0, min: 0 },
     fiber_g: { type: Number, default: 0, min: 0 },
     is_indian_preset: { type: Boolean, default: false },
+    is_favorite: { type: Boolean, default: false },
     is_custom: { type: Boolean, default: false },
     user_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
   },

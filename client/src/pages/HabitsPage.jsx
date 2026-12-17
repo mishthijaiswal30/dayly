@@ -109,7 +109,7 @@ export function HabitsPage() {
         <EmptyState
           icon={Flame}
           title="Start your first daily streak"
-          description="Add a simple habit above—every tap lights up your baby pink consistency heatmap."
+          description="Add a simple habit above—every tap lights up your 12-week consistency heatmap."
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2">

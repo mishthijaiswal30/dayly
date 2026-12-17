@@ -9,6 +9,9 @@ import {
   Sun,
   Moon,
   Dumbbell,
+  Droplets,
+  Repeat,
+  Utensils,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api } from '../utils/api.js';
@@ -41,9 +44,21 @@ export function TodayPage() {
     queryFn: () => api.getWorkouts({ date: today }),
   });
 
+  const { data: waterData } = useQuery({
+    queryKey: ['water', today],
+    queryFn: () => api.getWater(today),
+  });
+
+  const { data: mealSummary } = useQuery({
+    queryKey: ['meals', 'summary', today],
+    queryFn: () => api.getMealSummary(today),
+  });
+
   const invalidateDay = () => {
     queryClient.invalidateQueries({ queryKey: ['tasks'] });
     queryClient.invalidateQueries({ queryKey: ['habits'] });
+    queryClient.invalidateQueries({ queryKey: ['water'] });
+    queryClient.invalidateQueries({ queryKey: ['meals'] });
     queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   };
 
@@ -67,6 +82,16 @@ export function TodayPage() {
 
   const checkHabitMutation = useMutation({
     mutationFn: (habitId) => api.checkHabit(habitId, { date: today }),
+    onSuccess: invalidateDay,
+  });
+
+  const addWaterMutation = useMutation({
+    mutationFn: (amount_ml) => api.addWater({ date: today, amount_ml }),
+    onSuccess: invalidateDay,
+  });
+
+  const repeatMealsMutation = useMutation({
+    mutationFn: () => api.repeatYesterdayMeals({ date: today }),
     onSuccess: invalidateDay,
   });
 
@@ -110,6 +135,70 @@ export function TodayPage() {
         </Card>
       </div>
 
+      {/* Fastest-Tap Quick-Log Strip */}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Card blush className="p-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Droplets className="h-5 w-5 text-[var(--pink-rose)]" />
+            <div>
+              <p className="text-xs font-bold text-[var(--ink-primary)]">
+                {waterData?.total_ml || 0} ml water
+              </p>
+              <p className="text-[11px] text-[var(--ink-muted)]">Goal: 3,000 ml</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => addWaterMutation.mutate(250)}
+            className="rounded-xl bg-[var(--bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--pink-deep)] border border-[var(--border-blush)] hover:bg-[var(--pink-rose)] hover:text-white transition cursor-pointer"
+          >
+            +250 ml
+          </button>
+        </Card>
+
+        <Card blush className="p-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Utensils className="h-5 w-5 text-[var(--pink-rose)]" />
+            <div>
+              <p className="text-xs font-bold text-[var(--ink-primary)]">
+                {mealSummary?.consumed?.calories || 0} kcal logged
+              </p>
+              <p className="text-[11px] text-[var(--ink-muted)]">
+                {mealSummary?.remaining?.calories ?? 0} remaining
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => repeatMealsMutation.mutate()}
+            className="inline-flex items-center gap-1 rounded-xl bg-[var(--bg-card)] px-2.5 py-1.5 text-xs font-semibold text-[var(--pink-deep)] border border-[var(--border-blush)] hover:bg-[var(--pink-rose)] hover:text-white transition cursor-pointer"
+          >
+            <Repeat className="h-3 w-3" />
+            <span>Repeat Yest.</span>
+          </button>
+        </Card>
+
+        <Card blush className="p-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <Dumbbell className="h-5 w-5 text-[var(--pink-rose)]" />
+            <div>
+              <p className="text-xs font-bold text-[var(--ink-primary)]">
+                {todayWorkouts.length} workout(s)
+              </p>
+              <p className="text-[11px] text-[var(--ink-muted)]">
+                {todayWorkouts.reduce((s, w) => s + (w.calories_burned || 0), 0)} kcal burned
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/workouts"
+            className="rounded-xl bg-[var(--bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--pink-deep)] border border-[var(--border-blush)] hover:bg-[var(--pink-rose)] hover:text-white transition"
+          >
+            + Log
+          </Link>
+        </Card>
+      </div>
+
       {/* Quick-Add Bar */}
       <Card className="p-4">
         <form onSubmit={handleQuickAdd} className="flex flex-col sm:flex-row gap-2.5">
@@ -144,7 +233,6 @@ export function TodayPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Tasks & Routines */}
         <div className="space-y-5 lg:col-span-2">
-          {/* One-tap Routine Loaders */}
           {routines.length > 0 && (
             <Card blush className="p-4">
               <div className="flex items-center justify-between mb-2.5">
@@ -188,7 +276,7 @@ export function TodayPage() {
             {tasks.length === 0 ? (
               <EmptyState
                 icon={Sparkles}
-                title="A fresh cream canvas for today"
+                title="A fresh start for today"
                 description="Add a quick task above or load your Morning Glow / Night Wind-Down routine."
               />
             ) : (
@@ -248,7 +336,7 @@ export function TodayPage() {
           </Card>
         </div>
 
-        {/* Right Column: Habits + Today's Workouts */}
+        {/* Right Column: Habits */}
         <div className="space-y-5">
           <Card className="p-5 space-y-3">
             <div className="flex items-center justify-between">
@@ -295,40 +383,6 @@ export function TodayPage() {
                       {h.current_streak}d
                     </Badge>
                   </button>
-                ))}
-              </div>
-            )}
-          </Card>
-
-          <Card className="p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[var(--ink-primary)]">Movement Today</h2>
-              <Link to="/workouts" className="text-xs font-semibold text-[var(--pink-deep)] hover:underline">
-                + Log
-              </Link>
-            </div>
-            {todayWorkouts.length === 0 ? (
-              <p className="text-xs text-[var(--ink-muted)]">
-                No workouts logged today yet. Tap <Link to="/workouts" className="text-[var(--pink-deep)] font-semibold">Workouts</Link> to log a gym, run, yoga, or PPL split session.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {todayWorkouts.map((w) => (
-                  <div
-                    key={w.id}
-                    className="flex items-center justify-between rounded-xl bg-[var(--bg-blush)]/60 p-3 border border-[var(--border-blush)]"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Dumbbell className="h-4 w-4 text-[var(--pink-rose)]" />
-                      <div>
-                        <p className="text-xs font-bold text-[var(--ink-primary)]">{w.title}</p>
-                        <p className="text-[11px] text-[var(--ink-muted)]">
-                          {w.duration_min} min · {w.intensity}
-                        </p>
-                      </div>
-                    </div>
-                    <Badge tone="pink">{w.calories_burned} kcal</Badge>
-                  </div>
                 ))}
               </div>
             )}

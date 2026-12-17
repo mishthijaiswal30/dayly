@@ -1,5 +1,6 @@
 import { Exercise, Workout, WorkoutSet, WorkoutSplit, User } from '../models/index.js';
 import { calculateCaloriesBurned } from '../services/calculations.js';
+import { syncGoalProgressForUser } from '../services/goalProgress.js';
 import { getTodayDateString } from '../utils/dateUtils.js';
 
 const DEFAULT_MET_BY_TYPE = {
@@ -221,6 +222,7 @@ export async function createWorkout(req, res, next) {
       );
     }
 
+    await syncGoalProgressForUser(req.user.id);
     const [hydrated] = await hydrateWorkouts([workout], req.user.id);
     return res.status(201).json({ workout: hydrated });
   } catch (err) {

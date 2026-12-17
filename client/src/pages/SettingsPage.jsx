@@ -319,8 +319,8 @@ export function SettingsPage() {
                     onChange={(e) => setForm({ ...form, theme: e.target.value })}
                     className="rounded-xl border border-[var(--border-blush)] bg-[var(--bg-cream)] px-3 py-2 text-sm"
                   >
-                    <option value="light">Blush Cream</option>
-                    <option value="dark">Velvet Dark</option>
+                    <option value="light">Light Mode</option>
+                    <option value="dark">Dark Mode</option>
                   </select>
                 </div>
               </div>

@@ -11,6 +11,8 @@ import {
   lbToKg,
   cmToFtIn,
   ftInToCm,
+  computeWeightMovingAverage,
+  projectWeightGoalDate,
 } from '../services/calculations.js';
 
 describe('calculations service (Phase 2)', () => {
@@ -91,5 +93,22 @@ describe('calculations service (Phase 2)', () => {
     expect(Math.round(lbToKg(132.3))).toBe(60);
     expect(cmToFtIn(170)).toEqual({ feet: 5, inches: 7 });
     expect(Math.round(ftInToCm(5, 7))).toBe(170);
+  });
+
+  it('computes 7-day weight moving average and projects goal date', () => {
+    const series = computeWeightMovingAverage([
+      { date: '2026-12-01', weight_kg: 70.0 },
+      { date: '2026-12-04', weight_kg: 69.6 },
+      { date: '2026-12-08', weight_kg: 69.0 },
+      { date: '2026-12-12', weight_kg: 68.4 },
+    ]);
+    expect(series).toHaveLength(4);
+    // 2026-12-08 window includes Dec 4 (69.6) and Dec 8 (69.0) => avg 69.3
+    expect(series[2].moving_avg_7d).toBe(69.3);
+
+    const proj = projectWeightGoalDate(series, 65);
+    expect(proj.status).toBe('projected');
+    expect(proj.projected_goal_date).toBeTruthy();
+    expect(proj.weekly_trend_kg).toBeLessThan(0);
   });
 });

@@ -1,4 +1,5 @@
 import { Task } from '../models/index.js';
+import { syncGoalProgressForUser } from '../services/goalProgress.js';
 import {
   enumerateDateRange,
   getTodayDateString,
@@ -135,6 +136,7 @@ export async function completeTask(req, res, next) {
       }
       task.completed_at = nextDone ? new Date() : task.completed_at;
       await task.save();
+      if (task.goal_id) await syncGoalProgressForUser(req.user.id);
       return res.json({ task: resolveTaskInstance(task, targetDate) });
     }
 
@@ -146,6 +148,7 @@ export async function completeTask(req, res, next) {
     task.status = nextDone ? 'completed' : 'pending';
     task.completed_at = nextDone ? new Date() : null;
     await task.save();
+    if (task.goal_id) await syncGoalProgressForUser(req.user.id);
 
     return res.json({ task: resolveTaskInstance(task, task.date) });
   } catch (err) {

@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard,
   Sparkles,
@@ -15,38 +17,98 @@ import {
   HeartPulse,
   Target,
   BarChart3,
+  WifiOff,
+  RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { flushOfflineQueue, getOfflineQueue } from '../utils/offlineQueue.js';
 
-const PRIMARY_NAV = [
+const DAILY_NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/today', label: 'Today', icon: Sparkles },
   { to: '/tasks', label: 'Tasks & Routine', icon: CheckSquare },
   { to: '/habits', label: 'Habits', icon: Flame },
-  { to: '/workouts', label: 'Workouts', icon: Dumbbell },
-  { to: '/settings', label: 'Profile & Settings', icon: Settings },
 ];
 
-const UPCOMING_NAV = [
-  { to: '/nutrition', label: 'Nutrition', phase: 'P6', icon: Utensils },
-  { to: '/diet-plan', label: 'Diet Plan', phase: 'P6', icon: CalendarRange },
-  { to: '/weight', label: 'Weight & Body', phase: 'P7', icon: Scale },
-  { to: '/health', label: 'Health Metrics', phase: 'P7', icon: HeartPulse },
-  { to: '/goals', label: 'Goals Tree', phase: 'P8', icon: Target },
-  { to: '/reports', label: 'Reports', phase: 'P9', icon: BarChart3 },
+const WELLNESS_NAV = [
+  { to: '/workouts', label: 'Workouts', icon: Dumbbell },
+  { to: '/nutrition', label: 'Nutrition', icon: Utensils },
+  { to: '/diet-plan', label: 'Diet Plan', icon: CalendarRange },
+  { to: '/weight', label: 'Weight & Body', icon: Scale },
+  { to: '/health', label: 'Health Metrics', icon: HeartPulse },
+];
+
+const PLANNING_NAV = [
+  { to: '/goals', label: 'Goals Tree', icon: Target },
+  { to: '/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/settings', label: 'Profile & Settings', icon: Settings },
 ];
 
 const MOBILE_TABS = [
   { to: '/dashboard', label: 'Home', icon: LayoutDashboard },
   { to: '/today', label: 'Today', icon: Sparkles },
-  { to: '/tasks', label: 'Tasks', icon: CheckSquare },
-  { to: '/habits', label: 'Habits', icon: Flame },
+  { to: '/nutrition', label: 'Nutrition', icon: Utensils },
   { to: '/workouts', label: 'Workouts', icon: Dumbbell },
+  { to: '/goals', label: 'Goals', icon: Target },
   { to: '/settings', label: 'Profile', icon: Settings },
 ];
 
 export function Layout() {
-  const { user, theme, toggleTheme, logout } = useAuth();
+  const { user, token, theme, toggleTheme, logout } = useAuth();
+  const queryClient = useQueryClient();
+  const [online, setOnline] = useState(() => navigator.onLine);
+  const [queuedCount, setQueuedCount] = useState(() => getOfflineQueue().length);
+
+  useEffect(() => {
+    const handleOnline = async () => {
+      setOnline(true);
+      if (token) {
+        const res = await flushOfflineQueue(token);
+        if (res.synced > 0) {
+          queryClient.invalidateQueries();
+        }
+      }
+      setQueuedCount(getOfflineQueue().length);
+    };
+    const handleOffline = () => setOnline(false);
+    const handleQueueChange = () => setQueuedCount(getOfflineQueue().length);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('dayly-offline-queue-changed', handleQueueChange);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('dayly-offline-queue-changed', handleQueueChange);
+    };
+  }, [token, queryClient]);
+
+  const renderSection = (title, items) => (
+    <div className="space-y-1">
+      <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--ink-subtle)]">
+        {title}
+      </p>
+      {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                isActive
+                  ? 'bg-gradient-to-r from-[#F4A5B8] to-[#E87A96] text-white shadow-sm'
+                  : 'text-[var(--ink-muted)] hover:bg-[var(--pink-wash)] hover:text-[var(--ink-primary)]'
+              }`
+            }
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            <span>{item.label}</span>
+          </NavLink>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-[var(--bg-cream)] text-[var(--ink-primary)] flex">
@@ -76,61 +138,10 @@ export function Layout() {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-          <div className="space-y-1">
-            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--ink-subtle)]">
-              Active Workspace (Phases 1–5)
-            </p>
-            {PRIMARY_NAV.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                      isActive
-                        ? 'bg-gradient-to-r from-[#F4A5B8] to-[#E87A96] text-white shadow-sm'
-                        : 'text-[var(--ink-muted)] hover:bg-[var(--pink-wash)] hover:text-[var(--ink-primary)]'
-                    }`
-                  }
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
-          </div>
-
-          <div className="space-y-1">
-            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--ink-subtle)]">
-              Roadmap Screens (Phases 6–9)
-            </p>
-            {UPCOMING_NAV.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    `flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition ${
-                      isActive
-                        ? 'bg-[var(--pink-wash)] text-[var(--pink-deep)]'
-                        : 'text-[var(--ink-muted)] hover:bg-[var(--bg-card)]/70'
-                    }`
-                  }
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    {item.label}
-                  </span>
-                  <span className="rounded-full bg-[var(--bg-cream)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-subtle)] border border-[var(--border-blush)]">
-                    {item.phase}
-                  </span>
-                </NavLink>
-              );
-            })}
-          </div>
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+          {renderSection('Daily Focus', DAILY_NAV)}
+          {renderSection('Fitness & Nutrition', WELLNESS_NAV)}
+          {renderSection('Goals & Insights', PLANNING_NAV)}
         </nav>
 
         <div className="border-t border-[var(--border-blush)] p-3">
@@ -180,6 +191,31 @@ export function Layout() {
             </button>
           </div>
         </header>
+
+        {(!online || queuedCount > 0) && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900 flex items-center justify-between dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-200">
+            <span className="inline-flex items-center gap-2 font-medium">
+              <WifiOff className="h-3.5 w-3.5" />
+              {online
+                ? `${queuedCount} offline log(s) waiting to sync`
+                : `Offline mode — ${queuedCount} log(s) queued for automatic sync`}
+            </span>
+            {online && queuedCount > 0 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await flushOfflineQueue(token);
+                  setQueuedCount(getOfflineQueue().length);
+                  queryClient.invalidateQueries();
+                }}
+                className="inline-flex items-center gap-1 font-semibold underline cursor-pointer"
+              >
+                <RefreshCw className="h-3 w-3" />
+                Sync now
+              </button>
+            )}
+          </div>
+        )}
 
         <main className="flex-1 px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-7 lg:pb-10 max-w-6xl w-full mx-auto">
           <Outlet />

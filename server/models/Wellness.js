@@ -73,8 +73,33 @@ const reminderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+const progressPhotoSchema = new mongoose.Schema(
+  {
+    user_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    date: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
+    caption: { type: String, default: '', maxlength: 200 },
+    mime_type: { type: String, required: true },
+    filename: { type: String, required: true },
+  },
+  { timestamps: true }
+);
+
+const pushSubscriptionSchema = new mongoose.Schema(
+  {
+    user_id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    endpoint: { type: String, required: true },
+    keys: {
+      p256dh: { type: String, default: '' },
+      auth: { type: String, default: '' },
+    },
+  },
+  { timestamps: true }
+);
+
 export const WeightLog = mongoose.model('WeightLog', weightLogSchema);
 export const BodyMeasurement = mongoose.model('BodyMeasurement', bodyMeasurementSchema);
 export const HealthLog = mongoose.model('HealthLog', healthLogSchema);
 export const Review = mongoose.model('Review', reviewSchema);
 export const Reminder = mongoose.model('Reminder', reminderSchema);
+export const ProgressPhoto = mongoose.model('ProgressPhoto', progressPhotoSchema);
+export const PushSubscription = mongoose.model('PushSubscription', pushSubscriptionSchema);

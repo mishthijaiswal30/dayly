@@ -2,9 +2,7 @@
 
 **Dayly** is a mobile-first **MERN + Docker Compose Progressive Web App (PWA)** designed to unify daily routines, tasks, habits, workouts, nutrition, weight tracking, and multi-horizon goals in one calm, private dashboard.
 
-
 ---
-
 
 ## Architecture & Tech Stack
 
@@ -18,17 +16,17 @@
 
 ## Development Phases
 
--  **Phase 0 — Scope & Navigation:** Frozen v1 scope, user/admin roles, 13-screen navigation map (Desktop Sidebar + Mobile Bottom Tab Bar), and measurable acceptance criteria.
--  **Phase 1 — Environment & Docker Setup:** Multi-stage Dockerfiles, `docker-compose.yml`, `docker-compose.dev.yml`, `nginx.conf`, `.env.example`, `.gitignore`, and Baby Pink/Blush/Cream UI conventions.
--  **Phase 2 — Database Design & Calculation Engine:** 16+ Mongoose collections with `user_id` + `date` indexes and pure, unit-tested `calculations.js` service (BMI, Mifflin-St Jeor BMR, TDEE, safe-rate warning, protein bounds, MET burn, Goal Progress %).
--  **Phase 3 — Auth, Profile & Targets API:** Email/password JWT register/login/logout, body stats, diet & allergies, `kg`/`lb` & `cm`/`ft` units, timezone, theme, manual protein override, and `/api/v1/me/targets`.
--  **Phase 4 — Daily Routine, Tasks & Habits Tracker:** Categorized tasks (`health`, `work`, `study`, `personal`), recurring rules (`daily`, `weekly`, `custom`), reschedule/skip states, Morning Glow & Night Wind-Down routine templates, habit check-ins, streak counters, and 12-week heatmap.
--  **Phase 5 — Exercise Tracker & Workout Plans:** Seeded 21-exercise MET library + custom exercises, multi-set workout logger with automatic MET `calories_burned`, Push/Pull/Legs repeatable splits, and per-exercise Personal Records (PRs).
--  **Phase 6 — Nutrition, Water & Weekly Diet Plan:** Food search + Indian presets, meal logs, macro rings, `+250 ml` water quick-add, weekly planner, and grocery lists *(schemas & routes provisioned)*.
--  **Phase 7 — Weight, Body Measurements & Health Metrics:** Weight trend with 7-day moving average, projected goal date, body measurements, private photos, sleep/mood/steps/vitals, and supplement reminders *(schemas & routes provisioned)*.
--  **Phase 8 — Hierarchical Goals & Progress Aggregation:** 5-horizon goal tree (`week` → `year`), milestones, automatic log/task aggregation, and weekly/monthly reviews *(schemas & routes provisioned)*.
--  **Phase 9 — Dashboard, Reports, Reminders & PWA:** Full `/dashboard/today` aggregation, PDF/CSV export, `node-cron` + Web Push/Email reminders, and offline Service Worker sync *(route provisioned)*.
--  **Phase 10 — Testing, Hardening & Deployment:** Full E2E Playwright/Cypress suite, daily `mongodump` backups, production VPS/Nginx deployment, and error monitoring.
+- **Phase 0 — Scope & Navigation:** Frozen v1 scope, user/admin roles, 13-screen navigation map (Desktop Sidebar + Mobile Bottom Tab Bar), and measurable acceptance criteria.
+- **Phase 1 — Environment & Docker Setup:** Multi-stage Dockerfiles, `docker-compose.yml`, `docker-compose.dev.yml`, `nginx.conf`, `.env.example`, `.gitignore`, and responsive UI conventions.
+- **Phase 2 — Database Design & Calculation Engine:** 16+ Mongoose collections with `user_id` + `date` indexes and pure, unit-tested `calculations.js` service (BMI, Mifflin-St Jeor BMR, TDEE, safe-rate warning, protein bounds, MET burn, Goal Progress %).
+- **Phase 3 — Auth, Profile & Targets API:** Email/password JWT register/login/logout, body stats, diet & allergies, `kg`/`lb` & `cm`/`ft` units, timezone, theme, manual protein override, and `/api/v1/me/targets`.
+- **Phase 4 — Daily Routine, Tasks & Habits Tracker:** Categorized tasks (`health`, `work`, `study`, `personal`), recurring rules (`daily`, `weekly`, `custom`), reschedule/skip states, Morning Glow & Night Wind-Down routine templates, habit check-ins, streak counters, and 12-week heatmap.
+- **Phase 5 — Exercise Tracker & Workout Plans:** Seeded 21-exercise MET library + custom exercises, multi-set workout logger with automatic MET `calories_burned`, Push/Pull/Legs repeatable splits, and per-exercise Personal Records (PRs).
+- **Phase 6 — Nutrition, Water & Weekly Diet Plan:** Food search + Indian presets, meal logs, macro rings, `+250 ml` water quick-add, weekly planner, and grocery lists *(schemas & routes provisioned)*.
+- **Phase 7 — Weight, Body Measurements & Health Metrics:** Weight trend with 7-day moving average, projected goal date, body measurements, private photos, sleep/mood/steps/vitals, and supplement reminders *(schemas & routes provisioned)*.
+- **Phase 8 — Hierarchical Goals & Progress Aggregation:** 5-horizon goal tree (`week` → `year`), milestones, automatic log/task aggregation, and weekly/monthly reviews *(schemas & routes provisioned)*.
+- **Phase 9 — Dashboard, Reports, Reminders & PWA:** Full `/dashboard/today` aggregation, PDF/CSV export, `node-cron` + Web Push/Email reminders, and offline Service Worker sync *(route provisioned)*.
+- **Phase 10 — Testing, Hardening & Deployment:** Full E2E Playwright/Cypress suite, daily `mongodump` backups, production VPS/Nginx deployment, and error monitoring.
 
 ---
 
@@ -157,16 +155,6 @@ Build the React client for production:
 ```bash
 npm --prefix client run build
 ```
-
----
-
-## Documentation Index
-
-- **[docs/scope-and-architecture.md](docs/scope-and-architecture.md)** — Phase 0 v1 scope, roles, out-of-scope boundaries, 13-screen map, and Phase 0–5 acceptance checklist.
-- **[docs/architecture.md](docs/architecture.md)** — Deep-dive system architecture, 16+ Mongoose schema reference, calculation flows, and frontend design tokens.
-- **[docs/api-spec.md](docs/api-spec.md)** — Complete `/api/v1` REST endpoint documentation with request/response payloads and validation rules.
-- **[docs/privacy-and-security.md](docs/privacy-and-security.md)** — Per-user isolation guarantees, security middleware, wellness disclaimers, and backup guidelines.
-- **[docs/test-plan.md](docs/test-plan.md)** — 4-layer testing strategy, unit/API test coverage, and manual verification checklist.
 
 ---
 

@@ -1,3 +1,5 @@
+import { enqueueOfflineAction } from './offlineQueue.js';
+
 const TOKEN_KEY = 'dayly_token';
 
 export function getStoredToken() {
@@ -11,16 +13,39 @@ export function setStoredToken(token) {
 
 async function request(path, options = {}) {
   const token = getStoredToken();
+  const method = (options.method || 'GET').toUpperCase();
   const headers = {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
 
-  const res = await fetch(`/api/v1${path}`, {
-    ...options,
-    headers,
-  });
+  if (!navigator.onLine && method !== 'GET' && options.queueOffline !== false) {
+    enqueueOfflineAction({
+      path,
+      method,
+      body: options.body ? JSON.parse(options.body) : null,
+    });
+    return { queued_offline: true };
+  }
+
+  let res;
+  try {
+    res = await fetch(`/api/v1${path}`, {
+      ...options,
+      headers,
+    });
+  } catch (networkErr) {
+    if (method !== 'GET' && options.queueOffline !== false) {
+      enqueueOfflineAction({
+        path,
+        method,
+        body: options.body ? JSON.parse(options.body) : null,
+      });
+      return { queued_offline: true };
+    }
+    throw networkErr;
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -34,11 +59,38 @@ async function request(path, options = {}) {
   return data;
 }
 
+export async function downloadProtectedFile(path, filename) {
+  const token = getStoredToken();
+  const res = await fetch(`/api/v1${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error('Download failed');
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+export async function fetchProtectedImageUrl(path) {
+  const token = getStoredToken();
+  const res = await fetch(`/api/v1${path.replace(/^\/api\/v1/, '')}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error('Failed to load private image');
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
+}
+
 export const api = {
-  // Phase 3: Auth & Profile
-  register: (payload) => request('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
-  login: (payload) => request('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
-  logout: () => request('/auth/logout', { method: 'POST' }),
+  // Auth & Profile
+  register: (payload) => request('/auth/register', { method: 'POST', body: JSON.stringify(payload), queueOffline: false }),
+  login: (payload) => request('/auth/login', { method: 'POST', body: JSON.stringify(payload), queueOffline: false }),
+  logout: () => request('/auth/logout', { method: 'POST', queueOffline: false }),
   getMe: () => request('/me'),
   updateMe: (payload) => request('/me', { method: 'PUT', body: JSON.stringify(payload) }),
   getTargets: () => request('/me/targets'),
@@ -46,7 +98,7 @@ export const api = {
   // Dashboard
   getDashboardToday: (date) => request(`/dashboard/today${date ? `?date=${date}` : ''}`),
 
-  // Phase 4: Tasks, Routines & Habits
+  // Tasks, Routines & Habits
   getTasks: ({ date, from, to } = {}) => {
     const params = new URLSearchParams();
     if (date) params.set('date', date);
@@ -77,7 +129,7 @@ export const api = {
   checkHabit: (id, payload) =>
     request(`/habits/${id}/check`, { method: 'POST', body: JSON.stringify(payload || {}) }),
 
-  // Phase 5: Exercises, Workouts & Splits
+  // Exercises, Workouts & Splits
   getExercises: ({ search, muscle_group, workout_type } = {}) => {
     const params = new URLSearchParams();
     if (search) params.set('search', search);
@@ -107,4 +159,106 @@ export const api = {
     request('/workout-splits', { method: 'POST', body: JSON.stringify(payload) }),
   seedPplSplit: () => request('/workout-splits/seed-ppl', { method: 'POST' }),
   deleteSplit: (id) => request(`/workout-splits/${id}`, { method: 'DELETE' }),
+
+  // Nutrition, Water & Weekly Diet Plans
+  getFoods: ({ search, indian_only, favorites_only } = {}) => {
+    const params = new URLSearchParams();
+    if (search) params.set('search', search);
+    if (indian_only) params.set('indian_only', 'true');
+    if (favorites_only) params.set('favorites_only', 'true');
+    const qs = params.toString();
+    return request(`/foods${qs ? `?${qs}` : ''}`);
+  },
+  createFood: (payload) => request('/foods', { method: 'POST', body: JSON.stringify(payload) }),
+  toggleFavoriteFood: (id) => request(`/foods/${id}/favorite`, { method: 'PATCH' }),
+
+  getMeals: (date) => request(`/meals${date ? `?date=${date}` : ''}`),
+  getMealSummary: (date) => request(`/meals/summary${date ? `?date=${date}` : ''}`),
+  createMeal: (payload) => request('/meals', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteMeal: (id) => request(`/meals/${id}`, { method: 'DELETE' }),
+  repeatYesterdayMeals: (payload) =>
+    request('/meals/repeat-yesterday', { method: 'POST', body: JSON.stringify(payload || {}) }),
+
+  getWater: (date) => request(`/water${date ? `?date=${date}` : ''}`),
+  addWater: (payload) => request('/water', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteWater: (id) => request(`/water/${id}`, { method: 'DELETE' }),
+
+  getDietPlans: (weekStart) =>
+    request(`/diet-plans${weekStart ? `?week_start=${weekStart}` : ''}`),
+  saveDietPlan: (payload) =>
+    request('/diet-plans', { method: 'POST', body: JSON.stringify(payload) }),
+  addDietPlanItem: (planId, payload) =>
+    request(`/diet-plans/${planId}/items`, { method: 'POST', body: JSON.stringify(payload) }),
+  deleteDietPlanItem: (planId, itemId) =>
+    request(`/diet-plans/${planId}/items/${itemId}`, { method: 'DELETE' }),
+  copyDietPlan: (planId, payload) =>
+    request(`/diet-plans/${planId}/copy`, { method: 'POST', body: JSON.stringify(payload) }),
+  eatPlannedMeal: (planId, itemId, date) =>
+    request(`/diet-plans/${planId}/items/${itemId}/eat`, {
+      method: 'POST',
+      body: JSON.stringify({ date }),
+    }),
+  getGroceryList: (planId) => request(`/diet-plans/${planId}/grocery-list`),
+
+  // Weight, Measurements, Progress Photos, Health & Reminders
+  getWeightLogs: ({ from, to } = {}) => {
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    const qs = params.toString();
+    return request(`/weight${qs ? `?${qs}` : ''}`);
+  },
+  createWeightLog: (payload) => request('/weight', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteWeightLog: (id) => request(`/weight/${id}`, { method: 'DELETE' }),
+
+  getMeasurements: () => request('/measurements'),
+  createMeasurement: (payload) =>
+    request('/measurements', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteMeasurement: (id) => request(`/measurements/${id}`, { method: 'DELETE' }),
+
+  getProgressPhotos: () => request('/progress-photos'),
+  uploadProgressPhoto: (payload) =>
+    request('/progress-photos', { method: 'POST', body: JSON.stringify(payload), queueOffline: false }),
+  deleteProgressPhoto: (id) => request(`/progress-photos/${id}`, { method: 'DELETE' }),
+
+  getHealthLogs: () => request('/health-logs'),
+  upsertHealthLog: (payload) =>
+    request('/health-logs', { method: 'POST', body: JSON.stringify(payload) }),
+
+  getReminders: () => request('/reminders'),
+  createReminder: (payload) =>
+    request('/reminders', { method: 'POST', body: JSON.stringify(payload) }),
+  updateReminder: (id, payload) =>
+    request(`/reminders/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteReminder: (id) => request(`/reminders/${id}`, { method: 'DELETE' }),
+
+  // Goals, Milestones & Reviews
+  getGoals: (paramsObj = {}) => {
+    const params = new URLSearchParams();
+    if (paramsObj.horizon) params.set('horizon', paramsObj.horizon);
+    if (paramsObj.category) params.set('category', paramsObj.category);
+    const qs = params.toString();
+    return request(`/goals${qs ? `?${qs}` : ''}`);
+  },
+  getGoalTree: () => request('/goals/tree'),
+  createGoal: (payload) => request('/goals', { method: 'POST', body: JSON.stringify(payload) }),
+  updateGoal: (id, payload) =>
+    request(`/goals/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteGoal: (id) => request(`/goals/${id}`, { method: 'DELETE' }),
+  addMilestone: (goalId, payload) =>
+    request(`/goals/${goalId}/milestones`, { method: 'POST', body: JSON.stringify(payload) }),
+  toggleMilestone: (goalId, milestoneId, status) =>
+    request(`/goals/${goalId}/milestones/${milestoneId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+  deleteMilestone: (goalId, milestoneId) =>
+    request(`/goals/${goalId}/milestones/${milestoneId}`, { method: 'DELETE' }),
+
+  getReviews: () => request('/reviews'),
+  createReview: (payload) => request('/reviews', { method: 'POST', body: JSON.stringify(payload) }),
+
+  // Reports
+  getWeeklyReport: (date) => request(`/reports/weekly${date ? `?date=${date}` : ''}`),
+  getMonthlyReport: (date) => request(`/reports/monthly${date ? `?date=${date}` : ''}`),
 };
